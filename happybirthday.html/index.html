@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Countdown Happy Birthday</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+    }
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Nền Matrix -->
+  <canvas id="matrixCanvas"></canvas>
+  <!-- Lớp countdown + chữ + hình -->
+  <canvas id="countdownCanvas"></canvas>
+
+<script>
+// ===== NỀN MATRIX =====
+const matrixCanvas = document.getElementById("matrixCanvas");
+const mctx = matrixCanvas.getContext("2d");
+matrixCanvas.width = window.innerWidth;
+matrixCanvas.height = window.innerHeight;
+
+const letters = "HAPPYBIRTHDAY".split("");
+const fontSize = 20;
+const columns = Math.floor(matrixCanvas.width / fontSize);
+const drops = [];
+for (let i = 0; i < columns; i++) drops[i] = 1;
+
+function drawMatrix() {
+  mctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+  mctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+
+  mctx.fillStyle = "cyan";
+  mctx.font = fontSize + "px monospace";
+
+  for (let i = 0; i < drops.length; i++) {
+    const text = letters[Math.floor(Math.random() * letters.length)];
+    mctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+    if (drops[i] * fontSize > matrixCanvas.height && Math.random() > 0.95) {
+      drops[i] = 0;
+    }
+    drops[i] += 0.8;
+  }
+}
+setInterval(drawMatrix, 33);
+
+// ===== COUNTDOWN DOTS =====
+const canvas = document.getElementById("countdownCanvas");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+let countdown = 3;
+
+// Hàm tạo điểm từ chữ
+function getTextPoints(text, fontSize=150) {
+  const tempCanvas = document.createElement("canvas");
+  const tempCtx = tempCanvas.getContext("2d");
+  tempCanvas.width = canvas.width;
+  tempCanvas.height = canvas.height;
+
+  tempCtx.fillStyle = "white";
+  tempCtx.font = `bold ${fontSize}px Arial`;
+  tempCtx.textAlign = "center";
+  tempCtx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+  const imageData = tempCtx.getImageData(0, 0, canvas.width, canvas.height);
+  const points = [];
+
+  for (let y = 0; y < imageData.height; y += 8) {
+    for (let x = 0; x < imageData.width; x += 8) {
+      const index = (y * imageData.width + x) * 4;
+      if (imageData.data[index + 3] > 128) {
+        points.push({ x, y });
+      }
+    }
+  }
+  return points;
+}
+
+// Hàm tạo điểm từ hình trái tim
+function getHeartPoints() {
+  const tempCanvas = document.createElement("canvas");
+  const tempCtx = tempCanvas.getContext("2d");
+  tempCanvas.width = canvas.width;
+  tempCanvas.height = canvas.height;
+
+  // Vẽ trái tim đặc
+  tempCtx.fillStyle = "white";
+  tempCtx.beginPath();
+  const scale = 10; // chỉnh kích thước
+  const offsetX = canvas.width / 2;
+  const offsetY = canvas.height / 2 + 50;
+  tempCtx.moveTo(offsetX, offsetY);
+
+  for (let t = 0; t <= Math.PI * 2; t += 0.01) {
+    const x = scale * 16 * Math.pow(Math.sin(t), 3);
+    const y = -scale * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    tempCtx.lineTo(offsetX + x, offsetY + y);
+  }
+  tempCtx.closePath();
+  tempCtx.fill();
+
+  // Lấy toàn bộ pixel từ hình trái tim
+  const imageData = tempCtx.getImageData(0, 0, canvas.width, canvas.height);
+  const points = [];
+  for (let y = 0; y < imageData.height; y += 6) {   // khoảng cách chấm dọc
+    for (let x = 0; x < imageData.width; x += 6) {  // khoảng cách chấm ngang
+      const index = (y * imageData.width + x) * 4;
+      if (imageData.data[index + 3] > 128) {
+        points.push({ x, y });
+      }
+    }
+  }
+  return points;
+}
+
+
+// Particle class
+class Particle {
+  constructor(x, y) {
+    this.x = Math.random() * canvas.width;
+    this.y = Math.random() * canvas.height;
+    this.tx = x;
+    this.ty = y;
+    this.size = 3;
+    this.color = "cyan";
+    this.speed = 0.1;
+  }
+  update() {
+    this.x += (this.tx - this.x) * this.speed;
+    this.y += (this.ty - this.y) * this.speed;
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.fillStyle = this.color;
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Tạo particles cho chữ hoặc hình
+function setPoints(points, color="pink") {
+  particles = points.map(p => new Particle(p.x, p.y));
+  particles.forEach(p => p.color = color);
+}
+function setText(text, color="pink", fontSize=250) {
+  const points = getTextPoints(text, fontSize);
+  setPoints(points, color);
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.update();
+    p.draw();
+  });
+  requestAnimationFrame(animate);
+}
+
+// ===== TRÌNH TỰ HIỆN =====
+setText(countdown.toString(), "pink");
+
+let interval = setInterval(() => {
+  if (countdown > 1) {
+    countdown--;
+    setText(countdown.toString(), "pink");
+  } else {
+    clearInterval(interval);
+    setTimeout(() => {
+      setText("Happy Birthday", "pink", 150);
+
+      setTimeout(() => {
+        setText("Lê Nguyễn Tâm Uyên", "pink", 150);
+
+        setTimeout(() => {
+          setText("01.10.2003", "pink", 150);
+
+          // ❤️ hiện trái tim sau 3s
+          setTimeout(() => {
+            const heartPoints = getHeartPoints();
+            setPoints(heartPoints, "red");
+         // Sau khi hiện trái tim 3 giây → hiện hình
+setTimeout(() => {
+  const img = new Image();
+  img.src = "z6950287558108_73acc5dc4046d6bab5551abf929775a9.jpg"; // đường dẫn ảnh của bạn
+  img.onload = () => {
+    // Vẽ ảnh giữa màn hình, kích thước bằng nửa canvas
+    const w = canvas.width / 2;
+    const h = canvas.height / 2;
+    const x = (canvas.width - w) / 2;
+    const y = (canvas.height - h) / 2;
+    ctx.drawImage(img, x, y, w, h);
+  };
+}, 3000);
+
+          }, 3000);
+        }, 3000);
+      }, 3000);
+
+    }, 1000);
+  }
+}, 1500);
+
+animate();
+</script>
+</body>
+</html>
