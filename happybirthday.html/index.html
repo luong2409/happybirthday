@@ -192,20 +192,6 @@ let interval = setInterval(() => {
           setTimeout(() => {
             const heartPoints = getHeartPoints();
             setPoints(heartPoints, "red");
-         // Sau khi hiện trái tim 3 giây → hiện hình
-setTimeout(() => {
-  const img = new Image();
-  img.src = "z6950287558108_73acc5dc4046d6bab5551abf929775a9.jpg"; // đường dẫn ảnh của bạn
-  img.onload = () => {
-    // Vẽ ảnh giữa màn hình, kích thước bằng nửa canvas
-    const w = canvas.width / 2;
-    const h = canvas.height / 2;
-    const x = (canvas.width - w) / 2;
-    const y = (canvas.height - h) / 2;
-    ctx.drawImage(img, x, y, w, h);
-  };
-}, 3000);
-
           }, 3000);
         }, 3000);
       }, 3000);
@@ -218,3 +204,4 @@ animate();
 </script>
 </body>
 </html>
+
